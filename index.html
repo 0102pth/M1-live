@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  M1 실시간 v2.11.2
+  M1 실시간 v2.11.3
   v1.0 첫 완성 · v1.1 진단 사진·틀 재학습 · v1.2 새 로스팅/종료 동작 · v1.3 RoR 구간 설정
   v1.4 빠른 RoR·BT 예측선 · v1.5 배경 곡선 · v1.6 자동 맞추기·기울기 보정·따라가기 · v1.7 화력 띠
   v2.0 제미나이 1차 반영 · v2.1 제미나이 2차 반영 · v2.2 제미나이 3차 반영
@@ -22,6 +22,7 @@
   v2.11 아이패드 실측 반영: 타이머 고정 칸 판독+아이패드 틀(확신 d<35만: 받아들임 72%·정답 99.9%, 옛 방식은 아이패드에서 받아들인 값 절반이 오답), 자동 맞추기(찾은 칸 유지·AT 재탐색·두 자리면 넓히기), 투입 판정 중앙값(가짜 시작 방지)
   v2.11.1 기록 화면을 위에서 아래로 쌓는 배치로(그래프가 줄고 넘치면 스크롤), 가로 화면에서 아래 글 잘림 해결
   v2.11.2 제미나이 11/29 리뷰 반영: 안전장치·배출 목표 알림 끄기(기본 끔, 울렸을 시각은 CSV 기록), 화면 ROR 한두 자리만, 1~5초 어긋남 한 번에 보정, 고정 칸 시작점 반사점 무시, 그래프 이미지 16:9·줄바꿈, 크기 변화 시 다시 그리기, 미리보기 복귀, 숫자 익히기 기준점 저장·타이머 고정 칸 익힘
+  v2.11.3 보관함의 지난 배치를 날짜로 골라 드라이브로 다시 보내기(업로드 주소를 늦게 넣었거나 못 보낸 날용)
 -->
 
 <html lang="ko"><head>
@@ -83,7 +84,7 @@ body[data-screen=main] #stage{top:calc(env(safe-area-inset-top) + 10px);right:12
 <div id="stage"><video id="video" playsinline muted autoplay></video><canvas id="overlay"></canvas></div>
 
 <div id="scr-home" class="scr">
-  <h1>M1 실시간 <span class="mute" style="font-size:14px;font-weight:400">v2.11.2</span></h1>
+  <h1>M1 실시간 <span class="mute" style="font-size:14px;font-weight:400">v2.11.3</span></h1>
   <div class="mute">패널을 카메라로 읽어 BT·AT·RoR을 실시간으로 기록합니다. 화면을 계속 켜 두려면 자동 잠금을 꺼 주세요.</div>
   <div class="card">
     <button id="btn-cam" class="big">카메라로 시작</button>
@@ -108,7 +109,7 @@ body[data-screen=main] #stage{top:calc(env(safe-area-inset-top) + 10px);right:12
     <label><input id="set-track" type="checkbox" style="width:auto"> 기록 중 칸 자동 따라가기</label>
     <label><input id="set-adapt" type="checkbox" style="width:auto"> 숫자 틀 자동 적응</label>
     <div class="card" style="margin:8px 0;padding:10px"><b>드라이브 자동 업로드</b> <span class="mute" style="font-size:13px">— 기록이 끝나면 CSV를 M1/날짜 폴더에 바로 저장(영상은 공유 시트로)</span><br>
-      <label>업로드 주소 <input id="set-upUrl" style="width:360px" placeholder="https://script.google.com/macros/s/…/exec"></label> <label>비밀 키 <input id="set-upKey" style="width:140px"></label> <button id="btn-uptest">연결 시험</button>
+      <label>업로드 주소 <input id="set-upUrl" style="width:360px" placeholder="https://script.google.com/macros/s/…/exec"></label> <label>비밀 키 <input id="set-upKey" style="width:140px"></label> <button id="btn-uptest">연결 시험</button><br><label>지난 배치 다시 보내기 · 날짜 <input id="resend-date" inputmode="numeric" maxlength="6" style="width:80px" placeholder="YYMMDD"></label> <button id="btn-resend">보관함에서 드라이브로 보내기</button> <span id="up-status-home" class="mute" style="font-size:13px"></span>
     </div>
     <label><input id="set-voice" type="checkbox" style="width:auto"> 음성 안내 (화력·배출·경고를 읽어 줌)</label>
     <label>배출 목표(기준 배치가 없을 때): 팝 + <input id="set-dropDbt" type="number" style="width:56px">℃ 또는 <input id="set-dropSec" type="number" style="width:60px">초</label><br>
@@ -1756,7 +1757,7 @@ if (typeof module !== 'undefined') module.exports = M1Engine;
     if (rec && rec.engine === E && E.t0 !== null) { var a0 = (E.t0Start !== undefined ? E.t0Start : E.t0) - rec.startV, a1 = E.t0 - rec.startV; bits.push('녹화 영상 ' + a0.toFixed(2) + '초 = 기록 0초' + (Math.abs(a1 - a0) >= 0.2 ? ' (끝날 때 ' + a1.toFixed(2) + '초)' : '')); }
     var bn = beanNote(); if (bn) bits.push(bn);
     if (E.rating) bits.push('별점 ' + E.rating);
-    bits.push('M1 실시간 앱 v2.11.2로 기록' + (E.startedBy ? ' · 시작: ' + ({ timer: '패널 타이머', bt: 'BT 급락', manual: '수동' })[E.startedBy] : '') + (E.reanchors ? ' · 시각 자동 보정' : ''));
+    bits.push('M1 실시간 앱 v2.11.3으로 기록' + (E.startedBy ? ' · 시작: ' + ({ timer: '패널 타이머', bt: 'BT 급락', manual: '수동' })[E.startedBy] : '') + (E.reanchors ? ' · 시각 자동 보정' : ''));
     var B = beanOf(settings.green) || {};
     return E.csv({ name: settings.name || E.named || defName(), green: settings.green, size: inG, out: outG, charge: 170, air: 80, drum: 100, set: 220, notes: bits.join(' · '),
       wait_s: E.cond ? E.cond.wait_s : '', gap_s: E.cond ? E.cond.gap_s : '', bt0: (function () { var m = null; for (var q = 0; q <= 10; q++) { var y = E.bt(q); if (y !== null && (m === null || y > m)) m = y; } return m === null ? '' : Math.round(m); })(), at0: E.at(1) !== null ? Math.round(E.at(1)) : '',
@@ -1897,7 +1898,7 @@ if (typeof module !== 'undefined') module.exports = M1Engine;
 
   /* ---------- 드라이브 자동 업로드(사용자의 Google Apps Script 웹 앱으로 CSV 전송) ---------- */
   var upTimer = null;
-  function upStatus(t) { var el = $('up-status'); if (el) el.textContent = t || ''; }
+  function upStatus(t) { ['up-status', 'up-status-home'].forEach(function (id) { var el = $(id); if (el) el.textContent = t || ''; }); }
   function upPayload() {
     var name = settings.name || (engine && engine.named) || defName(), m = /^(\d{6})/.exec(name);
     return { secret: settings.upKey || '', folder: m ? m[1] : today(), name: name, csv: '\ufeff' + csvText() };
@@ -1928,6 +1929,22 @@ if (typeof module !== 'undefined') module.exports = M1Engine;
           upStatus('인터넷 연결 문제로 못 보냄 — 다음에 자동으로 다시 보냅니다');
         });
     }, delay || 0);
+  }
+  function resendLib() {                                        // 보관함(아이패드 안)의 그날 배치를 드라이브로 다시 보내기 — 같은 이름은 드라이브에서 덮어씀
+    if (!settings.upUrl) { toast('업로드 주소를 먼저 넣어 주세요'); return; }
+    var d = ($('resend-date').value || '').replace(/\D/g, '') || today();
+    if (!/^\d{6}$/.test(d)) { toast('날짜는 261227처럼 여섯 자리로 넣어 주세요'); return; }
+    var L = libAll().filter(function (it) { return it.csv && (it.date === d || String(it.name || '').slice(0, 6) === d); });
+    if (!L.length) { upStatus(d + ' 배치가 이 아이패드 보관함에 없습니다'); return; }
+    var i = 0;
+    (function next() {
+      if (i >= L.length) { upStatus('다시 보내기 끝 · ' + L.length + '개 → 드라이브 M1/' + d); return; }
+      var it = L[i], name = it.name || (d + '_' + (i + 1)), m = /^(\d{6})/.exec(name);
+      var p = { secret: settings.upKey || '', folder: m ? m[1] : d, name: name, csv: (it.csv.charAt(0) === '\ufeff' ? '' : '\ufeff') + it.csv };
+      upStatus('보내는 중 ' + (i + 1) + '/' + L.length + ' · ' + name);
+      upSend(p).then(function () { i++; setTimeout(next, 800); })
+        .catch(function (err) { upStatus((err && err.app ? '드라이브가 거절함 · ' + (err.msg === 'secret' ? '비밀 키가 다릅니다' : (err.msg || '')) : '인터넷 연결 문제로 멈춤') + ' · ' + name + ' (' + i + '/' + L.length + '개 보냄)'); });
+    })();
   }
   function upTest() {
     if (!settings.upUrl) { toast('업로드 주소를 먼저 넣어 주세요'); return; }
@@ -2031,7 +2048,7 @@ if (typeof module !== 'undefined') module.exports = M1Engine;
   ['dropSec', 'dropDbt'].forEach(function (k) { $('set-' + k).addEventListener('change', function () { settings[k] = +$('set-' + k).value; save('settings', settings); }); });
   $('set-upUrl').value = settings.upUrl || ''; $('set-upKey').value = settings.upKey || '';
   ['upUrl', 'upKey'].forEach(function (k) { $('set-' + k).addEventListener('change', function () { settings[k] = $('set-' + k).value.trim(); save('settings', settings); }); });
-  bind('btn-uptest', upTest); setTimeout(upFlush, 3000);
+  bind('btn-uptest', upTest); bind('btn-resend', resendLib); $('resend-date').value = today(); setTimeout(upFlush, 3000);
   $('set-safety').checked = !!settings.safety; $('set-safety').addEventListener('change', function () { settings.safety = $('set-safety').checked; save('settings', settings); });
   $('set-guide').checked = !!settings.guide; $('set-guide').addEventListener('change', function () { settings.guide = $('set-guide').checked; save('settings', settings); });
   $('set-adapt').checked = !!settings.adapt; $('set-adapt').addEventListener('change', function () { settings.adapt = $('set-adapt').checked; save('settings', settings); });
