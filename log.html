@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>M1 로스팅 로그</title>
+<!-- M1 로그 (GitHub Pages 판): 클로드 없이 구글 드라이브(Apps Script)를 저장소로 씀. 26.12.27 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FAFAF7; --panel:#FFFFFF; --line:#DEDCD4; --line2:#EBE9E2;
+  --ink:#1D1F21; --ink2:#5E6266; --ink3:#8D9196;
+  --bt:#D2801E; --at:#5E8399; --ror:#2E8F83; --rord:#93BFB8;
+  --evt:#B33F34; --warn:#B33F34; --field:#F3F1EB; --accent:#D2801E;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#131517; --panel:#1B1E21; --line:#2E3338; --line2:#24282C;
+    --ink:#EDEEEF; --ink2:#A2A8AD; --ink3:#6E757B;
+    --bt:#E8A33D; --at:#7FA6BD; --ror:#46B4A5; --rord:#2C6660;
+    --evt:#D8564A; --warn:#D8564A; --field:#23272B; --accent:#E8A33D;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131517; --panel:#1B1E21; --line:#2E3338; --line2:#24282C;
+  --ink:#EDEEEF; --ink2:#A2A8AD; --ink3:#6E757B;
+  --bt:#E8A33D; --at:#7FA6BD; --ror:#46B4A5; --rord:#2C6660;
+  --evt:#D8564A; --warn:#D8564A; --field:#23272B; --accent:#E8A33D;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+  font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
+.num{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:940px;margin:0 auto;padding:18px 16px 64px}
+h1{font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sub{color:var(--ink3);font-size:12.5px;margin:2px 0 0}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+button{font-family:inherit;font-size:14px;color:var(--ink);background:var(--panel);
+  border:1px solid var(--line);border-radius:7px;padding:8px 13px;cursor:pointer;line-height:1.2}
+button:hover{border-color:var(--ink3)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#16181A;font-weight:600}
+button.ghost{background:transparent}
+input,textarea{font-family:inherit;font-size:14px;color:var(--ink);background:var(--field);
+  border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+.deck{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--panel);
+  border:1px solid var(--line);border-radius:11px;padding:14px 16px;margin-bottom:14px}
+.clock{font-family:"IBM Plex Mono",monospace;font-size:44px;font-weight:500;
+  letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.deck-run{display:flex;gap:8px}
+.evts{display:flex;gap:7px;flex-wrap:wrap;margin-left:auto}
+.evt-wrap{display:flex;flex-direction:column;gap:4px;min-width:76px}
+.evt{text-align:center;padding:7px 10px;font-size:13px;font-weight:500}
+.evt.set{background:var(--evt);border-color:var(--evt);color:#fff}
+.evt-t{text-align:center;padding:4px 6px;font-size:12.5px;
+  font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+
+.stepsel{display:flex;gap:6px;align-items:center;width:100%;flex-wrap:wrap}
+.stepsel span{font-size:12.5px;color:var(--ink3)}
+.stepb{padding:6px 13px;font-family:"IBM Plex Mono",monospace;font-size:13px}
+.stepb.cur{background:var(--accent);border-color:var(--accent);color:#16181A;font-weight:600}
+
+.pwrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}
+.pwb{padding:7px 0;width:46px;text-align:center;font-family:"IBM Plex Mono",monospace;
+  font-size:13.5px;font-variant-numeric:tabular-nums}
+.pwb.cur{background:var(--accent);border-color:var(--accent);color:#16181A;font-weight:600}
+.pwnow{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--ink3);margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+  border-radius:6px;padding:4px 5px 4px 9px;font-family:"IBM Plex Mono",monospace;
+  font-size:12.5px;background:var(--panel)}
+.chip b{font-weight:500;color:var(--accent)}
+.chip button{border:0;background:transparent;padding:1px 4px;color:var(--ink3);font-size:14px;line-height:1}
+
+.chartbox{background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:8px 8px 4px;margin-bottom:14px}
+svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:4px 8px 8px;font-size:12px;color:var(--ink2)}
+.legend i{display:inline-block;width:16px;height:0;border-top:2.5px solid;margin-right:5px;vertical-align:middle}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-bottom:14px}
+.stat{background:var(--panel);padding:11px 13px}
+.stat dt{font-size:11.5px;color:var(--ink3);margin:0 0 3px}
+.stat dd{margin:0;font-family:"IBM Plex Mono",monospace;font-size:19px;font-weight:500;font-variant-numeric:tabular-nums}
+.stat dd em{font-style:normal;font-size:12px;color:var(--ink3);margin-left:3px}
+.verdict{font-size:11.5px;margin-top:3px;color:var(--ink2);line-height:1.35}
+
+.tablebox{background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  overflow-x:auto;max-height:62vh;overflow-y:auto;margin-bottom:14px}
+table{border-collapse:collapse;width:100%;min-width:600px}
+th,td{padding:0;text-align:right;border-bottom:1px solid var(--line2)}
+thead th{font-size:11.5px;font-weight:500;color:var(--ink3);padding:9px 10px;position:sticky;
+  top:0;background:var(--panel);border-bottom:1px solid var(--line);z-index:1}
+thead th:first-child,tbody td:first-child{text-align:left}
+tbody td{font-family:"IBM Plex Mono",monospace;font-size:14px;font-variant-numeric:tabular-nums}
+tbody td.t{padding:0 10px;color:var(--ink2)}
+tbody td input{background:transparent;border:0;border-radius:0;text-align:right;padding:9px 10px;
+  font-family:"IBM Plex Mono",monospace;font-size:14px;font-variant-numeric:tabular-nums}
+tbody td input:focus{background:var(--field);outline:2px solid var(--accent);outline-offset:-2px}
+tbody td.calc{padding:9px 10px;color:var(--ink2)}
+tbody td.ratio{padding:9px 10px;color:var(--ror)}
+tbody td.ratio.odd{color:var(--warn)}
+tbody td.pwa{padding:9px 10px;color:var(--accent);font-weight:500}
+tbody tr.now td{background:color-mix(in srgb,var(--accent) 11%,transparent)}
+tbody tr.mark td.t{color:var(--evt);font-weight:600}
+.off{color:var(--warn)}
+@media (prefers-reduced-motion:no-preference){
+  .flash{animation:fl .9s ease-out}
+  @keyframes fl{0%{background:color-mix(in srgb,var(--accent) 35%,transparent)}100%{background:transparent}}
+}
+
+details{background:var(--panel);border:1px solid var(--line);border-radius:11px;margin-bottom:12px}
+summary{padding:12px 15px;cursor:pointer;font-size:14px;font-weight:500;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";display:inline-block;width:15px;color:var(--ink3);font-family:"IBM Plex Mono",monospace}
+details[open] summary::before{content:"−"}
+.panel-in{padding:0 15px 15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:11px}
+.f label{display:block;font-size:11.5px;color:var(--ink3);margin-bottom:3px}
+.rowlist{display:flex;flex-direction:column;gap:7px}
+.saved{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:7px}
+.saved b{font-weight:500;font-size:14px}
+.saved span{font-size:12px;color:var(--ink3);font-family:"IBM Plex Mono",monospace}
+.saved .sp{margin-left:auto;display:flex;gap:6px}
+.saved button{padding:5px 10px;font-size:13px}
+.msg{font-size:12.5px;color:var(--ink3);padding:9px 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+
+.stage{position:relative;background:#000;border-radius:9px;overflow:hidden;margin:11px 0;display:none}
+.stage.on{display:block}
+.stage video{display:block;width:100%;max-height:44vh;object-fit:contain}
+.aim{position:absolute;inset:16% 10%;border:2px dashed rgba(255,255,255,.55);border-radius:6px;pointer-events:none}
+.aim::after{content:"숫자를 이 안에 꽉 채우세요";position:absolute;left:0;bottom:-21px;
+  font-size:11px;color:rgba(255,255,255,.7)}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink2);
+  border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer;background:var(--panel)}
+.chk input{width:auto;margin:0}
+.filebtn{display:inline-block;font-size:14px;border:1px solid var(--line);border-radius:7px;
+  padding:8px 13px;cursor:pointer;background:var(--panel)}
+.shot{display:flex;gap:10px;align-items:center;margin-top:9px;font-size:12.5px;color:var(--ink2)}
+.shot img{width:96px;border-radius:5px;border:1px solid var(--line)}
+.shot b{font-family:"IBM Plex Mono",monospace;color:var(--ink);font-weight:500}
+.prog{height:3px;background:var(--line2);border-radius:2px;overflow:hidden;margin-top:9px;display:none}
+.prog.on{display:block}
+.prog i{display:block;height:100%;background:var(--accent);width:0}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(18px + env(safe-area-inset-bottom,0px));
+  background:var(--ink);color:var(--bg);font-size:13px;padding:9px 15px;border-radius:8px;
+  opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:88vw;text-align:center}
+@media (max-width:560px){
+  .clock{font-size:36px}
+  .evts{margin-left:0;width:100%}
+  .evt-wrap{flex:1;min-width:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <h1>M1 로스팅 로그</h1>
+    <p class="sub">BT · AT · 화면 RoR을 간격마다 입력하면 곡선과 구간비를 계산합니다</p>
+  </div>
+  <button class="ghost" id="theme" title="밝기 전환">◐</button>
+</header>
+
+<details id="conn">
+  <summary>드라이브 연결 <span class="msg" id="conn-st" style="padding:0 0 0 6px"></span></summary>
+  <div class="panel-in">
+    <div class="grid">
+      <div class="f"><label for="conn-url">업로드 주소 (Apps Script)</label><input id="conn-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
+      <div class="f"><label for="conn-key">비밀 키</label><input id="conn-key" autocomplete="off"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><button id="conn-save">저장하고 다시 불러오기</button><a class="msg" href="./">← M1 실시간 앱</a></div>
+    <div class="msg">기록은 구글 드라이브 M1 폴더의 'M1_로그DB.json'에 저장됩니다. M1 실시간 앱과 같은 주소·키를 쓰며, 같은 브라우저라면 앱에 넣은 값이 여기 그대로 보입니다.</div>
+  </div>
+</details>
+
+<div class="deck">
+  <div>
+    <div class="clock num" id="clock">0:00</div>
+    <div class="sub" id="nextcue">시작을 누르면 간격마다 입력 칸이 열립니다</div>
+  </div>
+  <div class="deck-run">
+    <button class="primary" id="run">시작</button>
+    <button class="ghost" id="reset">초기화</button>
+  </div>
+  <div class="evts" id="evts"></div>
+  <div class="stepsel">
+    <span>기록 간격</span>
+    <button class="stepb" data-s="1">1초</button>
+    <button class="stepb" data-s="5">5초</button>
+    <button class="stepb" data-s="10">10초</button>
+    <button class="stepb" data-s="15">15초</button>
+    <button class="stepb" data-s="30">30초</button>
+    <span id="stephint" class="pwnow"></span>
+  </div>
+</div>
+
+<div class="deck" style="flex-direction:column;align-items:stretch;gap:9px">
+  <div class="pwrow">
+    <span style="font-size:12.5px;color:var(--ink3)">기록 시각</span>
+    <input id="pw-at" class="evt-t" inputmode="decimal" placeholder="예: 428 = 4:28" style="max-width:140px;font-size:14px">
+    <span style="font-size:12px;color:var(--ink3)">적고 아래 화력을 누르세요 · 비우면 지금 시계 기준</span>
+    <span class="pwnow" id="pwnow">현재 —</span>
+  </div>
+  <div class="pwrow" id="pwbtns"></div>
+  <div class="chips" id="pwlist"></div>
+</div>
+
+<div class="chartbox">
+  <svg id="chart" viewBox="0 0 820 496" preserveAspectRatio="xMidYMid meet" role="img" aria-label="로스팅 곡선"></svg>
+  <div class="legend">
+    <span><i style="border-color:var(--bt)"></i>BT</span>
+    <span><i style="border-color:var(--at)"></i>AT</span>
+    <span><i style="border-color:var(--ror)"></i>실제 RoR</span>
+    <span><i style="border-color:var(--rord);border-top-style:dashed"></i>화면 RoR ×2</span>
+    <span><i style="border-color:var(--accent)"></i>화력</span>
+  </div>
+</div>
+
+<dl class="stats" id="stats"></dl>
+
+<div class="bar">
+  <button id="csv">CSV</button>
+  <button id="png">그래프 PNG</button>
+  <button id="svg">그래프 SVG</button>
+  <button id="save">이 배치 저장</button>
+  <label class="filebtn" style="padding:8px 13px">파일 불러오기<input type="file" id="imp" accept=".json,.csv,application/json,text/csv" style="display:none"></label>
+  <button class="ghost" id="newb">새 배치</button>
+</div>
+
+<div class="tablebox">
+  <table>
+    <thead><tr>
+      <th>시각</th><th>BT</th><th>AT</th><th>화면 RoR</th>
+      <th>실제 RoR</th><th>배율</th><th>화력</th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+</div>
+
+<details id="camwrap">
+  <summary>화면 자동 읽기 · 카메라 또는 영상</summary>
+  <div class="panel-in">
+    <div class="bar" style="margin-bottom:0">
+      <button id="cam-start">카메라 켜기</button>
+      <label class="filebtn">영상 불러오기<input type="file" id="vid-file" accept="video/*" style="display:none"></label>
+      <button id="cam-read" disabled>지금 읽기</button>
+      <label class="chk"><input type="checkbox" id="cam-auto"> 간격마다 자동</label>
+      <label class="chk" title="흐리거나 반사가 심한 영상에서만 켜세요. 호출당 수십 초 걸립니다"><input type="checkbox" id="cam-precise"> 정밀 판독 (느림)</label>
+    </div>
+    <div class="stage" id="stage">
+      <video id="cam-v" playsinline muted></video>
+      <div class="aim"></div>
+    </div>
+    <canvas id="cam-c" style="display:none"></canvas>
+    <div id="vidctl" style="display:none">
+      <div class="f" style="max-width:220px">
+        <label for="vid-off">영상에서 투입(0:00)에 해당하는 시각</label>
+        <input id="vid-off" class="num" placeholder="0:12">
+      </div>
+      <div class="bar" style="margin:10px 0 0">
+        <button id="vid-run">영상 전체 읽기</button>
+        <button id="vid-stop" class="ghost" style="display:none">중지</button>
+      </div>
+    </div>
+    <div class="prog" id="prog"><i></i></div>
+    <div id="cam-msg" class="msg"></div>
+    <div id="cam-last"></div>
+  </div>
+</details>
+
+<details>
+  <summary>배치 정보</summary>
+  <div class="panel-in">
+    <div class="grid">
+      <div class="f"><label for="m-name">배치 이름</label><input id="m-name" placeholder="에티오피아 1차"></div>
+      <div class="f"><label for="m-green">생두</label><input id="m-green" placeholder="농장 / 가공"></div>
+      <div class="f"><label for="m-size">투입량 (g)</label><input id="m-size" class="num" inputmode="decimal" value="160"></div>
+      <div class="f"><label for="m-charge">예열 온도 (℃)</label><input id="m-charge" class="num" inputmode="decimal" value="170"></div>
+      <div class="f"><label for="m-air">배기</label><input id="m-air" class="num" inputmode="decimal" value="90"></div>
+      <div class="f"><label for="m-drum">드럼</label><input id="m-drum" class="num" inputmode="decimal" value="100"></div>
+      <div class="f"><label for="m-set">설정 온도 (℃)</label><input id="m-set" class="num" inputmode="decimal" value="220"></div>
+      <div class="f"><label for="m-out">배출 중량 (g)</label><input id="m-out" class="num" inputmode="decimal" placeholder="냉각 후"></div>
+      <div class="f"><label for="m-agtron">아그트론</label><input id="m-agtron" class="num" inputmode="decimal" placeholder="홀 / 분쇄"></div>
+      <div class="f"><label for="m-batchno">그날 몇 번째</label><input id="m-batchno" class="num" inputmode="decimal" placeholder="1"></div>
+    </div>
+    <div class="grid" style="margin-top:11px">
+      <div class="f"><label for="m-origin">원산지</label><input id="m-origin" placeholder="에티오피아"></div>
+      <div class="f"><label for="m-variety">품종</label><input id="m-variety" placeholder="SL28 / 에얼룸"></div>
+      <div class="f"><label for="m-process">가공</label><input id="m-process" placeholder="워시드 / 내추럴 / 무산소"></div>
+      <div class="f"><label for="m-alt">고도 (m)</label><input id="m-alt" class="num" inputmode="decimal"></div>
+      <div class="f"><label for="m-moist">수분 (%)</label><input id="m-moist" class="num" inputmode="decimal"></div>
+      <div class="f"><label for="m-dens">밀도 (g/L)</label><input id="m-dens" class="num" inputmode="decimal"></div>
+    </div>
+    <div class="f" style="margin-top:11px">
+      <label for="m-intent">이번 배치의 의도 (무엇을 왜 바꿨나)</label>
+      <input id="m-intent" placeholder="예: 단맛을 늘리려고 159→155℃에서 50으로 감화를 당김">
+    </div>
+    <div class="f" style="margin-top:11px">
+      <label for="m-notes">표면 점박이 · 커핑 메모</label>
+      <textarea id="m-notes" rows="3" placeholder="점박이 분포, 단면, 향미"></textarea>
+    </div>
+  </div>
+</details>
+
+<details id="cupwrap">
+  <summary>맛 평가 (커핑·브루잉 뒤에)</summary>
+  <div class="panel-in">
+    <div class="grid">
+      <div class="f"><label for="m-c_acid">산미 (1~5)</label><select id="m-c_acid" class="num"><option value=""></option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      <div class="f"><label for="m-c_sweet">단맛 (1~5)</label><select id="m-c_sweet" class="num"><option value=""></option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      <div class="f"><label for="m-c_aroma">향미·플로럴 (1~5)</label><select id="m-c_aroma" class="num"><option value=""></option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      <div class="f"><label for="m-c_body">바디 (1~5)</label><select id="m-c_body" class="num"><option value=""></option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      <div class="f"><label for="m-rating">종합 별점 (1~5)</label><select id="m-rating" class="num"><option value=""></option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      <div class="f"><label for="m-c_rest">디개싱 (일)</label><input id="m-c_rest" class="num" inputmode="decimal"></div>
+    </div>
+    <div class="f" style="margin-top:11px"><label for="m-c_next">다음엔 (아쉬운 점·바꿔 볼 것)</label><input id="m-c_next" placeholder="예: 산미는 좋은데 단맛이 약함 → 마이야르 +10초"></div>
+    <div class="msg" style="margin-top:8px">같은 척도·같은 추출 방식으로 적어 주세요. 바꿨다면 바꾼 날을 메모에.</div>
+  </div>
+</details>
+
+<details id="savedwrap">
+  <summary>저장한 배치</summary>
+  <div class="panel-in">
+    <div id="drivebar" style="display:none;margin-bottom:10px;gap:8px;flex-wrap:wrap;align-items:center">
+      <button id="drv-imp">드라이브에서 새 배치 가져오기</button>
+      <button class="ghost" id="drv-exp">앱용 보관함을 드라이브에 내보내기</button>
+      <span class="msg" id="drv-msg"></span>
+    </div>
+    <div class="rowlist" id="savedlist"><div class="msg">불러오는 중…</div></div>
+  </div>
+</details>
+
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* M1 로그 — 클로드 없이 동작하게 하는 연결부.
+   저장소: 구글 드라이브 M1 폴더의 'M1_로그DB.json' (Apps Script 웹 앱을 거침)
+   주소·비밀 키는 M1 실시간 앱과 같은 곳(이 기기의 m1.settings)에서 읽고, 없으면 위 '드라이브 연결'에서 넣는다. */
+(function () {
+  var LS = null; try { LS = window.localStorage; } catch (e) {}
+  function lsGet(k) { try { return LS ? LS.getItem(k) : null; } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (LS) LS.setItem(k, v); } catch (e) {} }
+  function settings() { try { return JSON.parse(lsGet('m1.settings') || '{}') || {}; } catch (e) { return {}; } }
+  function cfg() { var s = settings(); return { url: String(s.upUrl || '').trim(), key: String(s.upKey || '') }; }
+  window.M1LOG = {
+    cfg: cfg,
+    setCfg: function (url, key) { var s = settings(); s.upUrl = String(url || '').trim(); s.upKey = String(key || ''); lsSet('m1.settings', JSON.stringify(s)); }
+  };
+
+  function fail(code, message) { var e = new Error(message || code); e.code = code; return e; }
+  async function call(method, params, body) {
+    var c = cfg();
+    if (!c.url) throw fail('no_url', '업로드 주소가 없습니다');
+    var r;
+    try {
+      if (method === 'GET') {
+        var q = new URLSearchParams(Object.assign({ key: c.key }, params));
+        r = await fetch(c.url + (c.url.indexOf('?') < 0 ? '?' : '&') + q.toString());
+      } else {
+        r = await fetch(c.url, { method: 'POST', body: JSON.stringify(Object.assign({ secret: c.key }, body)) });   // text/plain: 사전 요청 없음
+      }
+    } catch (e) { throw fail('network', '인터넷 연결이나 주소를 확인해 주세요'); }
+    var j; try { j = await r.json(); } catch (e) { throw fail('bad_reply', '스크립트 응답을 읽지 못했습니다 — 새 코드로 배포했는지 확인해 주세요'); }
+    if (!j || !j.ok) {
+      var err = j && j.error;
+      if (err === 'secret') throw fail('secret', '비밀 키가 스크립트와 다릅니다');
+      if (err === 'unknown_action') throw fail('old_script', '스크립트가 예전 버전입니다 — 새 코드로 바꾸고 새 버전으로 배포해 주세요');
+      if (err === 'conflict') { var ce = fail('conflict', '다른 기기에서 먼저 고쳤습니다'); ce.modifiedTime = j.modifiedTime; throw ce; }
+      throw fail('tool_error', err || '알 수 없는 오류');
+    }
+    return j;
+  }
+
+  /* ---- 저장소(db): 문서 묶음 하나를 통째로 읽고, 바뀐 문서만 다시 얹어 통째로 씀 ---- */
+  var mem = null, base = null, loading = null, chain = Promise.resolve(), offline = false;
+  function cacheText(t) { if (t) lsSet('m1.logdb', t); }
+  async function fetchRemote() {
+    var j = await call('GET', { action: 'dbget' });
+    var o = j.text ? JSON.parse(j.text) : { roasts: {} };
+    return { roasts: o.roasts || {}, base: j.modifiedTime || null, text: j.text };
+  }
+  async function load() {
+    if (mem) return mem;
+    if (!loading) loading = (async function () {
+      try { var r = await fetchRemote(); mem = r.roasts; base = r.base; offline = false; cacheText(r.text); }
+      catch (e) {
+        var t = lsGet('m1.logdb');
+        if (t && e.code !== 'secret') { mem = (JSON.parse(t).roasts) || {}; offline = true; }
+        else { loading = null; throw e; }
+      }
+      return mem;
+    })();
+    return loading;
+  }
+  function pack(roasts) { return JSON.stringify({ kind: 'M1 로그 DB', version: 1, savedAt: new Date().toISOString(), roasts: roasts }); }
+  async function commit(op) {                       // op: {id, value|null}
+    if (offline) throw fail('offline', '드라이브에 연결되지 않아 저장하지 못했습니다');
+    var text = pack(mem);
+    try {
+      var j = await call('POST', null, { action: 'dbput', text: text, base: base });
+      base = j.modifiedTime; cacheText(text);
+    } catch (e) {
+      if (e.code !== 'conflict') throw e;
+      var r = await fetchRemote();                    // 다른 기기의 변경을 받고, 이번 문서 하나만 다시 얹기
+      mem = r.roasts;
+      if (op.value === null) delete mem[op.id]; else mem[op.id] = op.value;
+      text = pack(mem);
+      var j2 = await call('POST', null, { action: 'dbput', text: text, base: r.base });
+      base = j2.modifiedTime; cacheText(text);
+    }
+  }
+  function queue(op) {
+    var p = chain.then(function () { return commit(op); });
+    chain = p.catch(function () {});
+    return p;
+  }
+  function snap(entries) {
+    return { empty: !entries.length, size: entries.length, docs: entries.map(function (e) { return { id: e[0], data: function () { return JSON.parse(JSON.stringify(e[1])); } }; }) };
+  }
+  var db = {
+    collection: function () {
+      var ord = null, lim = Infinity;
+      var q = {
+        orderBy: function (f, dir) { ord = [f, dir || 'asc']; return q; },
+        limit: function (n) { lim = n; return q; },
+        get: async function () {
+          var m = await load(), a = Object.keys(m).map(function (k) { return [k, m[k]]; });
+          if (ord) a.sort(function (x, y) { var A = String(x[1][ord[0]] || ''), B = String(y[1][ord[0]] || ''); return ord[1] === 'desc' ? B.localeCompare(A) : A.localeCompare(B); });
+          return snap(a.slice(0, lim));
+        }
+      };
+      return q;
+    },
+    doc: function (path) {
+      var id = String(path).split('/').pop();
+      return {
+        set: async function (v) { await load(); var val = JSON.parse(JSON.stringify(v)); mem[id] = val; return queue({ id: id, value: val }); },
+        delete: async function () { await load(); delete mem[id]; return queue({ id: id, value: null }); }
+      };
+    },
+    status: function () { return { offline: offline, base: base, n: mem ? Object.keys(mem).length : 0 }; },
+    reload: function () { mem = null; loading = null; return load(); }
+  };
+
+  /* ---- 드라이브 도구(예전 클로드 커넥터와 같은 모양으로) ---- */
+  var mcp = {
+    callTool: async function (server, tool, input) {
+      input = input || {};
+      if (tool === 'search_files') {
+        var qy = String(input.query || '');
+        if (/title\s*=\s*'M1'/.test(qy)) return { payload: await call('GET', { action: 'root' }) };
+        var m = /parentId\s*=\s*'([^']+)'/.exec(qy);
+        if (m) return { payload: await call('GET', { action: 'list', id: m[1] }) };
+        throw fail('tool_error', '지원하지 않는 검색');
+      }
+      if (tool === 'download_file_content') return { payload: await call('GET', { action: 'read', id: input.fileId }) };
+      if (tool === 'create_file') return { payload: await call('POST', null, { action: 'create', title: input.title, text: input.textContent || '', parentId: input.parentId, mimeType: input.contentMimeType }) };
+      throw fail('tool_error', '지원하지 않는 작업: ' + tool);
+    }
+  };
+
+  /* ---- 파일 저장(CSV·PNG·SVG) ---- */
+  var downloads = {
+    save: async function (o) {
+      var blob = o.data instanceof Blob ? o.data : new Blob([o.data], { type: /\.svg$/i.test(o.filename) ? 'image/svg+xml' : 'text/csv;charset=utf-8' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = o.filename || 'file';
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    }
+  };
+
+  var api = { db: db, mcp: mcp, downloads: downloads, sample: null };
+  window.claude = { use: async function (name) { return api[name] || null; } };
+})();
+</script>
+<script>
+const T_END = 660, WIN = 30;            // WIN: RoR 계산 윈도(초). 간격과 무관하게 고정
+const STEPS = [1,5,10,15,30];
+const EVENTS = [["tp","TP"],["de","옐로잉 엔드"],["fc","1차 팝"],["drop","배출"]];   // 옐로잉 엔드 = 마이야르 시작(예전 이름 '건조 종료')
+const EVT_ALIAS = {"건조 종료":"de","옐로잉":"de","옐로잉 엔드":"de","마이야르 시작":"de"};
+const PW_PRESET = [100,90,80,70,60,50,40,30,20,10,0];
+
+const $ = id => document.getElementById(id);
+const fmt = s => Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
+const numv = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+function parseT(v){
+  // "4:28" "4.28" "428" 모두 4분 28초. 두 자리 이하 숫자는 초로 본다 ("45" = 0:45)
+  v=(v||"").trim().replace(/[.,]/g,":"); if(!v) return null;
+  if(v.includes(":")){ const [m,s]=v.split(":"); const mm=parseInt(m||"0",10), ss=parseInt(s||"0",10);
+    return (Number.isFinite(mm)&&Number.isFinite(ss)&&ss<60) ? mm*60+ss : null; }
+  if(!/^\d+$/.test(v)) return null;
+  if(v.length<=2) return parseInt(v,10);
+  const mm=parseInt(v.slice(0,-2),10), ss=parseInt(v.slice(-2),10);
+  return ss<60 ? mm*60+ss : null;
+}
+const armedMap = new WeakMap();
+function arm(btn,label,run,hint){
+  const cur = armedMap.get(btn);
+  if (cur){ clearTimeout(cur.timer); armedMap.delete(btn); btn.textContent=cur.orig; run(); return; }
+  const orig = btn.textContent; btn.textContent = label;
+  toast(hint || "한 번 더 누르면 실행됩니다");
+  armedMap.set(btn,{orig,timer:setTimeout(()=>{armedMap.delete(btn);btn.textContent=orig;},3500)});
+}
+function toast(m){
+  const el=$("toast"); if(!el) return;
+  el.textContent=m; el.style.opacity="1";
+  clearTimeout(toast._t); toast._t=setTimeout(()=>{el.style.opacity="0";},2600);
+}
+
+/* ---------- 상태 ---------- */
+function blank(){
+  return {
+    id:"r"+Date.now().toString(36),
+    meta:{name:"",green:"",size:"160",charge:"170",air:"90",drum:"100",set:"220",out:"",agtron:"",notes:""},
+    step:30, data:{}, events:{tp:null,de:null,fc:null,drop:null}, power:[],
+    elapsed:0, savedAt:null
+  };
+}
+let st = blank();
+const rowTimes = () => { const a=[]; for(let t=0;t<=T_END;t+=st.step) a.push(t); return a; };
+const getV = (t,f) => (st.data[t] && st.data[t][f]) || "";
+function setV(t,f,v){ (st.data[t] = st.data[t] || {})[f] = v; if(v==="") delete st.data[t][f]; }
+const times = () => Object.keys(st.data).map(Number).sort((a,b)=>a-b);
+
+/* ---------- 시계 ---------- */
+let running=false, t0=0, raf=0, lastCue=-1;
+function tick(){
+  if (!running) return;
+  st.elapsed = Math.floor((Date.now()-t0)/1000);
+  $("clock").textContent = fmt(st.elapsed);
+  const idx = Math.floor(st.elapsed/st.step);
+  if (idx !== lastCue && idx*st.step <= T_END){ lastCue=idx; cueRow(idx*st.step); renderPower(); }
+  const nx = (idx+1)*st.step - st.elapsed;
+  const cp = actualPowAt(st.elapsed);
+  $("nextcue").textContent = "다음 입력까지 "+nx+"초"+(cp==null?"":" · 화력 "+cp);
+  raf = setTimeout(tick,250);
+}
+function cueRow(t){
+  if (st.step < 5) return;                                     // 1초 간격 표에서는 알림 생략
+  const tr = document.querySelector('tr[data-t="'+t+'"]');
+  if (!tr) return;
+  document.querySelectorAll("tr.now").forEach(e=>e.classList.remove("now"));
+  tr.classList.add("now","flash");
+  setTimeout(()=>tr.classList.remove("flash"),900);
+  tr.scrollIntoView({block:"center",behavior:"smooth"});
+  beep();
+  if (mode==="cam" && $("cam-auto")?.checked) readNow(t);
+}
+let ac;
+function beep(){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.frequency.value=880; g.gain.value=.05; o.connect(g); g.connect(ac.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime+.14); o.stop(ac.currentTime+.15);
+  }catch(e){}
+}
+$("run").onclick = () => {
+  if (running){ running=false; clearTimeout(raf); $("run").textContent="계속"; $("run").classList.remove("primary"); }
+  else { running=true; t0=Date.now()-st.elapsed*1000; $("run").textContent="일시정지"; $("run").classList.add("primary"); tick(); }
+};
+function doReset(){
+  running=false; clearTimeout(raf); st.elapsed=0; lastCue=-1;
+  st.events={tp:null,de:null,fc:null,drop:null};
+  $("clock").textContent="0:00"; $("run").textContent="시작"; $("run").classList.add("primary");
+  $("nextcue").textContent="시작을 누르면 간격마다 입력 칸이 열립니다";
+  document.querySelectorAll("tr.now").forEach(e=>e.classList.remove("now"));
+  renderEvents(); renderPower(); render();
+  toast("시계와 이벤트를 지웠습니다. 입력한 수치는 그대로입니다");
+}
+$("reset").onclick = e => {
+  if (!st.elapsed && !Object.values(st.events).some(v=>v!=null)){ doReset(); return; }
+  arm(e.currentTarget,"한 번 더",doReset);
+};
+
+/* ---------- 간격 ---------- */
+function renderStep(){
+  document.querySelectorAll(".stepb").forEach(b=>b.classList.toggle("cur", +b.dataset.s===st.step));
+  const off = times().filter(t=>t%st.step!==0).length;
+  $("stephint").textContent = off ? ("표에 안 보이는 값 "+off+"개 · 계산에는 모두 쓰입니다") : "";
+}
+document.querySelectorAll(".stepb").forEach(b=>{
+  b.onclick = () => {
+    st.step = +b.dataset.s; lastCue=-1;
+    buildTable(); renderStep(); render();
+    toast(st.step+"초 간격 · 입력한 값은 모두 보존됩니다");
+  };
+});
+
+/* ---------- 이벤트 ---------- */
+function renderEvents(){
+  $("evts").innerHTML="";
+  for (const [k,label] of EVENTS){
+    const wrap=document.createElement("div"); wrap.className="evt-wrap";
+    const b=document.createElement("button");
+    b.className="evt"+(st.events[k]!=null?" set":""); b.textContent=label;
+    b.onclick=()=>{ st.events[k]=st.elapsed; renderEvents(); render(); };
+    const t=document.createElement("input");
+    t.className="evt-t"; t.inputMode="decimal"; t.placeholder="—";
+    t.value = st.events[k]!=null ? fmt(st.events[k]) : "";
+    t.title="730 또는 7:30 처럼 입력하세요. 비우면 지워집니다";
+    t.onchange=()=>{ const v=parseT(t.value); st.events[k]=(v!=null&&v>=0&&v<=T_END)?v:null; renderEvents(); render(); };
+    wrap.append(b,t); $("evts").appendChild(wrap);
+  }
+}
+
+/* ---------- 화력 ---------- */
+function actualPowAt(t){ let p=null; for(const x of st.power) if(t>=x.t) p=x.p; return p; }
+function addPower(p){
+  const raw=$("pw-at").value.trim();
+  const typed=parseT(raw);
+  if(raw && (typed==null||typed<0||typed>T_END)){ toast("시각을 읽지 못했습니다. 428 처럼 적어주세요"); return; }
+  const t = raw ? typed : st.elapsed;
+  $("pw-at").value="";
+  st.power=st.power.filter(x=>x.t!==t);
+  st.power.push({t,p}); st.power.sort((a,b)=>a.t-b.t);
+  renderPower(); render(); toast(fmt(t)+" · 화력 "+p);
+}
+function renderPower(){
+  const cur=actualPowAt(st.elapsed);
+  $("pwnow").textContent = cur==null ? "현재 —" : "현재 "+cur;
+  const box=$("pwbtns");
+  if(!box.dataset.built){
+    box.dataset.built="1";
+    for(const v of PW_PRESET){
+      const b=document.createElement("button");
+      b.className="pwb"; b.textContent=v; b.onclick=()=>addPower(v);
+      box.appendChild(b);
+    }
+  }
+  [...box.children].forEach(b=>b.classList.toggle("cur", cur!=null && +b.textContent===cur));
+  const list=$("pwlist"); list.innerHTML="";
+  if(!st.power.length){
+    list.innerHTML='<span class="msg" style="padding:0">아직 기록이 없습니다. 투입 시점의 화력부터 눌러 두세요.</span>';
+    return;
+  }
+  for(const x of st.power){
+    const c=document.createElement("span"); c.className="chip";
+    c.innerHTML=fmt(x.t)+' <b>'+x.p+'</b>';
+    const d=document.createElement("button"); d.textContent="×"; d.title="지우기";
+    d.onclick=()=>{ st.power=st.power.filter(y=>y!==x); renderPower(); render(); };
+    c.appendChild(d); list.appendChild(c);
+  }
+}
+
+/* ---------- 표 ---------- */
+function buildTable(){
+  const tb=$("tb"); tb.innerHTML="";
+  for(const t of rowTimes()){
+    const tr=document.createElement("tr"); tr.dataset.t=t;
+    tr.innerHTML='<td class="t">'+fmt(t)+'</td>'
+      + ["bt","at","ror"].map(f=>'<td><input inputmode="decimal" data-t="'+t+'" data-f="'+f+'" value="'+getV(t,f)+'"></td>').join("")
+      + '<td class="calc"></td><td class="ratio"></td><td class="pwa"></td>';
+    tb.appendChild(tr);
+  }
+  tb.oninput = e => {
+    const el=e.target; if(!el.dataset.f) return;
+    setV(+el.dataset.t, el.dataset.f, el.value); render();
+  };
+  tb.onkeydown = e => {
+    if(e.key!=="Enter") return;
+    e.preventDefault();
+    const el=e.target; if(!el.dataset.f) return;
+    const nx=document.querySelector('input[data-t="'+(+el.dataset.t+st.step)+'"][data-f="'+el.dataset.f+'"]');
+    if(nx) nx.focus();
+  };
+}
+
+/* ---------- 계산 ---------- */
+function dataSpacing(){
+  const ts=times().filter(t=>numv(getV(t,"bt"))!=null);
+  if(ts.length<3) return 30;
+  const d=[]; for(let i=1;i<ts.length;i++) d.push(ts[i]-ts[i-1]);
+  d.sort((a,b)=>a-b); return d[Math.floor(d.length/2)];
+}
+/* 60초 중심 회귀 RoR (℃/min). 10초 이하로 촘촘한 데이터에서만 — 1℃ 정수의 톱니를 걷어낸다 */
+function regRoR(bt, half=30){
+  const n=bt.length, out=[]; if(n<5) return out;
+  const X=[0],Y=[0],XX=[0],XY=[0];
+  for(const [t,v] of bt){ X.push(X[X.length-1]+t); Y.push(Y[Y.length-1]+v); XX.push(XX[XX.length-1]+t*t); XY.push(XY[XY.length-1]+t*v); }
+  const sp=dataSpacing(), need=Math.max(5, Math.floor(0.6*(2*half/sp))+1);
+  let lo=0, hi=0;
+  for(let i=0;i<n;i++){
+    const t=bt[i][0];
+    while(bt[lo][0] < t-half) lo++;
+    while(hi<n && bt[hi][0] <= t+half) hi++;
+    const k=hi-lo; if(k<need) continue;
+    if(bt[lo][0] > t-half+sp || bt[hi-1][0] < t+half-sp) continue;   // 창이 한쪽으로 잘리면 건너뜀
+    const sx=X[hi]-X[lo], sy=Y[hi]-Y[lo], sxx=XX[hi]-XX[lo], sxy=XY[hi]-XY[lo];
+    const den=k*sxx-sx*sx; if(den<=0) continue;
+    out.push([t, (k*sxy-sx*sy)/den*60]);
+  }
+  return out;
+}
+function series(){
+  const bt=[],at=[],rorD=[],rorC=[];
+  for(const t of times()){
+    const b=numv(getV(t,"bt")), a=numv(getV(t,"at")), r=numv(getV(t,"ror"));
+    if(b!=null) bt.push([t,b]);
+    if(a!=null) at.push([t,a]);
+    if(r!=null) rorD.push([t,r]);
+    const pb = numv(getV(t-WIN,"bt"));
+    if(b!=null && pb!=null) rorC.push([t,(b-pb)*60/WIN]);
+  }
+  const rorS = dataSpacing()<=10 ? regRoR(bt) : null;
+  return {bt,at,rorD,rorC,rorS};
+}
+function btAt(t){
+  const ts=times().filter(x=>numv(getV(x,"bt"))!=null);
+  if(!ts.length) return null;
+  let best=ts[0];
+  for(const x of ts) if(Math.abs(x-t)<Math.abs(best-t)) best=x;
+  return Math.abs(best-t)<=st.step ? numv(getV(best,"bt")) : null;
+}
+
+function render(){
+  const s=series();
+  const mC=new Map(s.rorC), mD=new Map(s.rorD), mS=s.rorS?new Map(s.rorS):null;
+  for(const t of rowTimes()){
+    const tr=document.querySelector('tr[data-t="'+t+'"]'); if(!tr) continue;
+    const c=mC.has(t)?[t,mC.get(t)]:null, d=mD.has(t)?[t,mD.get(t)]:null;
+    const shown = mS&&mS.has(t) ? mS.get(t) : (c?c[1]:null);
+    const cel=tr.querySelector(".calc");
+    cel.textContent = shown!=null ? shown.toFixed(1) : "";
+    cel.classList.toggle("off", !!(c && c[1]<0.5 && t>120));
+    const rc=tr.querySelector(".ratio");
+    if(t%30===0 && c && d && d[1]>0.2 && c[1]>0.2){
+      const q=c[1]/d[1]; rc.textContent="×"+q.toFixed(2);
+      rc.classList.toggle("odd", q<0.7||q>2.6);
+    } else { rc.textContent=""; rc.classList.remove("odd"); }
+    const ap=actualPowAt(t);
+    tr.querySelector(".pwa").textContent = ap==null ? "" : ap;
+    tr.classList.toggle("mark", Object.values(st.events).some(v=>v!=null && Math.abs(v-t)<st.step/2));
+  }
+  drawChart(s); drawStats(s);
+}
+
+function first150(){ const e=st.events; for(const t of times()){ if(e.tp!=null&&t<=e.tp) continue; const b=btAt(t); if(b!=null&&b>=150) return t; } return null; }
+function computeStats(){
+  const e=st.events;
+  const total=e.drop ?? st.elapsed;
+  const pct=v=>(total&&v!=null)?(v/total*100).toFixed(1)+"%":"";
+  const dry=e.de!=null?e.de:null;
+  const mail=(e.de!=null&&e.fc!=null)?e.fc-e.de:null;
+  const dev=(e.fc!=null&&e.drop!=null)?e.drop-e.fc:null;
+  const tpBT=e.tp!=null?btAt(e.tp):null, fcBT=e.fc!=null?btAt(e.fc):null, dpBT=e.drop!=null?btAt(e.drop):null;
+  const gi=numv(st.meta.size), go=numv(st.meta.out);
+  return [
+    ["총 시간", total?fmt(total):"—", ""],
+    ["TP", e.tp!=null?fmt(e.tp):"—", tpBT!=null?tpBT.toFixed(0)+"℃":""],
+    ["건조", dry!=null?fmt(dry):"—", pct(dry)],
+    ["마이야르", mail!=null?fmt(mail):"—", pct(mail)],
+    ["DTR", dev!=null?fmt(dev):"—", pct(dev)],
+    ["150℃→팝", (()=>{ if(e.fc==null) return "—"; const t150=first150(); return t150!=null&&e.fc>t150?(e.fc-t150)+"초":"—"; })(), "좋았던 배치 185~200초"],
+    ["팝 진입 RoR", (()=>{ if(e.fc==null) return "—"; const a=btAt(e.fc), b=btAt(e.fc-30); return a!=null&&b!=null?((a-b)*2).toFixed(1)+"℃/분":"—"; })(), "팝 전 30초"],
+    ["그날 조건", (()=>{ const m=st.meta, x=[]; if(m.bt0) x.push("투입 직전 BT "+m.bt0+"℃"); if(m.at0) x.push("AT "+m.at0+"℃"); return x.length?x.join(" · "):"—"; })(), (()=>{ const m=st.meta, x=[]; if(m.wait_s!==undefined&&m.wait_s!=="") x.push("예열 대기 "+fmt(+m.wait_s)); if(m.gap_s!==undefined&&m.gap_s!=="") x.push("직전 배치 후 "+fmt(+m.gap_s)); return x.join(" · "); })()],
+    ["1차 팝 BT", fcBT!=null?fcBT.toFixed(0)+"℃":"—", ""],
+    ["배출 BT", dpBT!=null?dpBT.toFixed(0)+"℃":"—", (fcBT!=null&&dpBT!=null)?"팝 +"+(dpBT-fcBT).toFixed(0)+"℃":""],
+    ["감량률", (gi&&go)?((gi-go)/gi*100).toFixed(1)+"%":"—", ""]
+  ];
+}
+function drawStats(s){
+  const out=computeStats().map(r=>[r[0],r[1],r[2],""]);
+  const qs=[];
+  for(const [t,c] of s.rorC){
+    if(t%30!==0) continue;              // 화면 ROR은 30초마다 갱신되고 그 사이엔 값을 유지한다
+    const d=s.rorD.find(p=>p[0]===t);
+    if(d && d[1]>0.2 && c>0.2) qs.push(c/d[1]);
+  }
+  let ratio=null, spread=null;
+  if(qs.length>=3){ ratio=qs.reduce((a,b)=>a+b,0)/qs.length; spread=Math.max(...qs)-Math.min(...qs); }
+  let verdict="구간 3개 이상 입력하면 판정합니다";
+  if(ratio!=null){
+    if(spread>0.7) verdict="구간마다 배율이 흔들립니다 (폭 "+spread.toFixed(1)+"). 판독 오류일 수 있으니 값을 확인하세요";
+    else if(ratio>1.6&&ratio<2.4) verdict="확인된 규칙과 일치합니다 (화면값 = 30초 상승폭)";
+    else verdict="확인된 규칙에서 벗어납니다. 입력값을 다시 보세요";
+  }
+  out.push(["화면 RoR 배율", ratio!=null?"×"+ratio.toFixed(2):"—", spread!=null?"±"+(spread/2).toFixed(1):"", verdict]);
+  $("stats").innerHTML = out.map(([k,v,sm,vd])=>
+    '<div class="stat"><dt>'+k+'</dt><dd>'+v+(sm?'<em>'+sm+'</em>':'')+'</dd>'
+    +(vd?'<div class="verdict">'+vd+'</div>':'')+'</div>').join("");
+}
+
+/* ---------- 차트 ---------- */
+const W=820, H=496, M={t:12,r:16,b:26,l:46};
+const PW=W-M.l-M.r;
+const PH1=232, GAP=40, PH2=H-M.t-M.b-PH1-GAP;
+const Y2=M.t+PH1+GAP;
+const TMIN=60, TMAX=205;
+const X = t => M.l + t/T_END*PW;
+const YT = v => M.t + (TMAX-v)/(TMAX-TMIN)*PH1;
+const mkYR = rmax => v => Y2 + (rmax-Math.max(0,Math.min(rmax,v)))/rmax*PH2;
+const pfloor = p => M.t + PH1 - 6 - p/100*30;
+
+function path(pts,y){
+  if(!pts.length) return "";
+  return pts.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+y(p[1]).toFixed(1)).join(" ");
+}
+function rorTop(s){
+  let m=0;
+  for(const p of (s.rorS||s.rorC)) if(p[0]>=90) m=Math.max(m,p[1]);
+  for(const p of s.rorD) if(p[0]>=90) m=Math.max(m,p[1]*2);
+  return Math.max(16, Math.min(28, Math.ceil(m*1.12/4)*4));
+}
+function drawChart(s){
+  const RMAX=rorTop(s), YR=mkYR(RMAX);
+  let g="";
+  g+='<rect x="'+M.l+'" y="'+M.t+'" width="'+PW+'" height="'+PH1+'" fill="none" stroke="var(--line)" stroke-width="1"/>';
+  g+='<rect x="'+M.l+'" y="'+Y2+'" width="'+PW+'" height="'+PH2+'" fill="var(--line2)" opacity=".45"/>';
+  g+='<rect x="'+M.l+'" y="'+Y2+'" width="'+PW+'" height="'+PH2+'" fill="none" stroke="var(--ror)" stroke-width="1.2" opacity=".55"/>';
+  g+='<text x="'+M.l+'" y="'+(M.t-2)+'" fill="var(--ink3)" font-size="10.5">온도 ℃</text>';
+  g+='<text x="'+M.l+'" y="'+(Y2-9)+'" fill="var(--ror)" font-size="10.5">RoR ℃/min · 실제 RoR '+(s.rorS?'60초 회귀':'30초 차분')+'</text>';
+  for(let t=0;t<=T_END;t+=60){
+    g+='<line x1="'+X(t)+'" y1="'+M.t+'" x2="'+X(t)+'" y2="'+(M.t+PH1)+'" stroke="var(--line2)" stroke-width="1"/>'
+      +'<line x1="'+X(t)+'" y1="'+Y2+'" x2="'+X(t)+'" y2="'+(Y2+PH2)+'" stroke="var(--line)" stroke-width="1" opacity=".45"/>'
+      +'<text x="'+X(t)+'" y="'+(H-8)+'" fill="var(--ink3)" font-size="11" text-anchor="middle" font-family="IBM Plex Mono,monospace">'+(t/60)+'</text>';
+  }
+  for(let v=TMIN;v<=TMAX;v+=20){
+    g+='<line x1="'+M.l+'" y1="'+YT(v)+'" x2="'+(M.l+PW)+'" y2="'+YT(v)+'" stroke="var(--line2)" stroke-width="1"/>'
+      +'<text x="'+(M.l-7)+'" y="'+(YT(v)+4)+'" fill="var(--ink3)" font-size="11" text-anchor="end" font-family="IBM Plex Mono,monospace">'+v+'</text>';
+  }
+  for(let v=0;v<=RMAX;v+=4){
+    g+='<line x1="'+M.l+'" y1="'+YR(v)+'" x2="'+(M.l+PW)+'" y2="'+YR(v)+'" stroke="var(--ror)" stroke-width="1" opacity=".22"/>'
+      +'<text x="'+(M.l-7)+'" y="'+(YR(v)+4)+'" fill="var(--ror)" font-size="11" text-anchor="end" font-family="IBM Plex Mono,monospace">'+v+'</text>';
+  }
+  if(st.power.length){
+    let ad="", pv=null;
+    for(const x of st.power){
+      if(pv===null) ad="M"+X(x.t).toFixed(1)+" "+pfloor(x.p).toFixed(1);
+      else ad+=" L"+X(x.t).toFixed(1)+" "+pfloor(pv).toFixed(1)+" L"+X(x.t).toFixed(1)+" "+pfloor(x.p).toFixed(1);
+      g+='<text x="'+(X(x.t)+3)+'" y="'+(pfloor(x.p)+11)+'" fill="var(--accent)" font-size="9.5" font-family="IBM Plex Mono,monospace">'+x.p+'</text>';
+      pv=x.p;
+    }
+    const endT=st.events.drop ?? Math.max(st.elapsed, st.power[st.power.length-1].t);
+    ad+=" L"+X(Math.min(T_END,endT)).toFixed(1)+" "+pfloor(pv).toFixed(1);
+    g+='<path d="'+ad+'" fill="none" stroke="var(--accent)" stroke-width="2"/>';
+  }
+  for(const [k,label] of EVENTS){
+    const t=st.events[k]; if(t==null) continue;
+    g+='<line x1="'+X(t)+'" y1="'+M.t+'" x2="'+X(t)+'" y2="'+(Y2+PH2)+'" stroke="var(--evt)" stroke-width="1" stroke-dasharray="3 3"/>'
+      +'<text x="'+(X(t)+4)+'" y="'+(M.t+12)+'" fill="var(--evt)" font-size="10.5">'+label+'</text>';
+  }
+  g+='<path d="'+path(s.rorD.map(p=>[p[0],p[1]*2]),YR)+'" fill="none" stroke="var(--rord)" stroke-width="1.8" stroke-dasharray="4 3" stroke-linejoin="round"/>';
+  const rr=s.rorS||s.rorC;
+  g+='<path d="'+path(rr,YR)+'" fill="none" stroke="var(--ror)" stroke-width="2.2" stroke-linejoin="round"/>';
+  if(rr.length<=90) for(const p of rr) g+='<circle cx="'+X(p[0]).toFixed(1)+'" cy="'+YR(p[1]).toFixed(1)+'" r="2.2" fill="var(--ror)"/>';
+  g+='<path d="'+path(s.at,YT)+'" fill="none" stroke="var(--at)" stroke-width="1.8" stroke-linejoin="round"/>';
+  g+='<path d="'+path(s.bt,YT)+'" fill="none" stroke="var(--bt)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+  if(s.bt.length<=90) for(const p of s.bt) g+='<circle cx="'+X(p[0]).toFixed(1)+'" cy="'+YT(p[1]).toFixed(1)+'" r="2.4" fill="var(--bt)"/>';
+  $("chart").innerHTML=g;
+}
+
+/* ---------- 배치 정보 ---------- */
+const META=["name","green","size","charge","air","drum","set","out","agtron","notes","batchno","origin","variety","process","alt","moist","dens","intent","rating","c_acid","c_sweet","c_aroma","c_body","c_rest","c_next","driveId","wait_s","gap_s","bt0","at0"];
+function bindMeta(){
+  for(const k of META){
+    const el=$("m-"+k); if(!el) continue;
+    el.value=st.meta[k] ?? "";
+    el.oninput=el.onchange=()=>{ st.meta[k]=el.value; if(k==="size"||k==="out") render(); };
+  }
+}
+
+/* ---------- 내보내기 ---------- */
+const EXP_HEAD=58, EXP_FOOT=30;
+function cssVars(str){
+  const cs=getComputedStyle(document.documentElement);
+  return str.replace(/var\(--([a-z0-9-]+)\)/gi,(m,n)=>(cs.getPropertyValue("--"+n).trim()||"#888888"));
+}
+const esc = t => String(t??"").replace(/[<>&]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[c]));
+function buildSVG(){
+  const cs=getComputedStyle(document.documentElement);
+  const bg=cs.getPropertyValue("--panel").trim()||"#fff";
+  const ink=cs.getPropertyValue("--ink").trim()||"#000";
+  const ink3=cs.getPropertyValue("--ink3").trim()||"#888";
+  const line=cs.getPropertyValue("--line").trim()||"#ddd";
+  const field=cs.getPropertyValue("--field").trim()||"#f3f1eb";
+  const FS='font-family="ui-monospace, Menlo, Consolas, monospace"';
+  const bits=[];
+  if(st.meta.green) bits.push(st.meta.green);
+  if(st.meta.size) bits.push(st.meta.size+"g");
+  if(st.meta.charge) bits.push("예열 "+st.meta.charge+"℃");
+  if(st.meta.air) bits.push("배기 "+st.meta.air);
+  if(st.meta.drum) bits.push("드럼 "+st.meta.drum);
+  bits.push(st.step+"초 기록");
+  if(st.meta.agtron) bits.push("아그트론 "+st.meta.agtron);
+
+  // 구간 표: 4칸 × 2줄
+  const stats=computeStats(), COLS=4, CW=(W-M.l-M.r)/COLS, CH=48, SY=60;
+  let tbl='<rect x="'+M.l+'" y="'+SY+'" width="'+(W-M.l-M.r)+'" height="'+(CH*2)+'" rx="6" fill="'+field+'" stroke="'+line+'"/>';
+  tbl+='<line x1="'+M.l+'" y1="'+(SY+CH)+'" x2="'+(W-M.r)+'" y2="'+(SY+CH)+'" stroke="'+line+'"/>';
+  for(let c=1;c<COLS;c++) tbl+='<line x1="'+(M.l+CW*c)+'" y1="'+SY+'" x2="'+(M.l+CW*c)+'" y2="'+(SY+CH*2)+'" stroke="'+line+'"/>';
+  stats.forEach(([k,v,sm],i)=>{
+    const x=M.l+(i%COLS)*CW+11, y=SY+Math.floor(i/COLS)*CH;
+    tbl+='<text x="'+x+'" y="'+(y+17)+'" fill="'+ink3+'" font-size="11" '+FS+'>'+esc(k)+'</text>'
+       +'<text x="'+x+'" y="'+(y+38)+'" fill="'+ink+'" font-size="17" font-weight="600" '+FS+'>'+esc(v)
+       +(sm?'<tspan fill="'+ink3+'" font-size="11.5" font-weight="400" dx="7">'+esc(sm)+'</tspan>':'')+'</text>';
+  });
+  const HEAD=SY+CH*2+14, H2=H+HEAD+EXP_FOOT;
+
+  const leg=[["BT","--bt"],["AT","--at"],["실제 RoR","--ror"],["화면 RoR ×2","--rord"],["화력","--accent"]];
+  let lx=M.l, legend="";
+  for(const [label,v] of leg){
+    const col=cs.getPropertyValue(v).trim()||"#888";
+    legend+='<line x1="'+lx+'" y1="'+(H2-13)+'" x2="'+(lx+17)+'" y2="'+(H2-13)+'" stroke="'+col+'" stroke-width="2.5"/>'
+      +'<text x="'+(lx+22)+'" y="'+(H2-9)+'" fill="'+ink3+'" font-size="11" '+FS+'>'+esc(label)+'</text>';
+    lx+=30+label.length*8.5;
+  }
+  const when=st.savedAt?new Date(st.savedAt):new Date();
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H2+'" viewBox="0 0 '+W+' '+H2+'">'
+    +'<rect width="'+W+'" height="'+H2+'" fill="'+bg+'"/>'
+    +'<text x="'+M.l+'" y="26" fill="'+ink+'" font-size="16" font-weight="600" '+FS+'>'+esc(st.meta.name||"로스팅 기록")+'</text>'
+    +'<text x="'+M.l+'" y="45" fill="'+ink3+'" font-size="11.5" '+FS+'>'+esc(bits.join("  ·  "))+'</text>'
+    +'<text x="'+(W-M.r)+'" y="26" fill="'+ink3+'" font-size="11.5" text-anchor="end" '+FS+'>'+when.toLocaleDateString("ko-KR")+'</text>'
+    +tbl
+    +'<g transform="translate(0,'+HEAD+')">'+cssVars($("chart").innerHTML)+'</g>'+legend+'</svg>';
+  return {svg, height:H2};
+}
+async function saveSVG(){
+  if(!downloads) return;
+  try{ await downloads.save({filename:(st.meta.name||"roast")+"-graph.svg", data:buildSVG().svg}); toast("SVG로 저장했습니다"); }
+  catch(e){ toast("저장하지 못했습니다"); }
+}
+async function savePNG(){
+  if(!downloads) return;
+  const SC=3;
+  try{
+    const out=buildSVG();
+    const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(out.svg);
+    const img=new Image();
+    await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error("render"));img.src=url;});
+    const c=document.createElement("canvas");
+    c.width=W*SC; c.height=out.height*SC;
+    const ctx=c.getContext("2d"); ctx.setTransform(SC,0,0,SC,0,0); ctx.drawImage(img,0,0);
+    const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+    await downloads.save({filename:(st.meta.name||"roast")+"-graph.png", data:blob});
+    toast("PNG로 저장했습니다 · "+c.width+"×"+c.height);
+  }catch(e){ toast("PNG를 만들지 못했습니다. SVG를 써보세요"); }
+}
+async function saveCSV(){
+  if(!downloads) return;
+  const s=series();
+  let csv="time_s,time,BT,AT,RoR_display,RoR_actual,ratio,power\n";
+  const mC=new Map(s.rorC), mD=new Map(s.rorD), mS=s.rorS?new Map(s.rorS):null;
+  const allT=[...new Set([...rowTimes(),...times()])].sort((a,b)=>a-b);
+  for(const t of allT){
+    const c=mC.has(t)?[t,mC.get(t)]:null, d=mD.has(t)?[t,mD.get(t)]:null;
+    const act = mS&&mS.has(t) ? mS.get(t) : (c?c[1]:null);
+    csv+=[t,fmt(t),getV(t,"bt"),getV(t,"at"),getV(t,"ror"),
+          act!=null?act.toFixed(2):"",
+          (t%30===0&&c&&d&&d[1]>0.2&&c[1]>0.2)?(c[1]/d[1]).toFixed(2):"",
+          actualPowAt(t)??""].join(",")+"\n";
+  }
+  csv+="\npower_changes,time_s,time,power\n";
+  for(const x of st.power) csv+=["화력",x.t,fmt(x.t),x.p].join(",")+"\n";
+  csv+="\nevent,time_s,time,BT\n";
+  for(const [k,label] of EVENTS){
+    const t=st.events[k];
+    csv+=[label,t??"",t!=null?fmt(t):"",t!=null?(btAt(t)??""):""].join(",")+"\n";
+  }
+  csv+="\nbatch,value\ninterval_s,"+dataSpacing()+"\n"
+     +META.map(k=>k+","+String(st.meta[k]??"").replace(/[\n,]/g," ")).join("\n")+"\n";
+  try{ await downloads.save({filename:(st.meta.name||"roast")+".csv", data:"\ufeff"+csv}); toast("CSV로 저장했습니다"); }
+  catch(e){ toast("저장하지 못했습니다"); }
+}
+
+/* ---------- 저장소 ---------- */
+let db=null, downloads=null, sam=null, mcp=null, imgOK=false, imgTypes=["image/jpeg"];
+(async()=>{
+  for(let i=0;i<60 && !window.claude?.use;i++) await new Promise(r=>setTimeout(r,200));
+  db=(await window.claude?.use?.("db"))??null;
+  downloads=(await window.claude?.use?.("downloads"))??null;
+  sam=(await window.claude?.use?.("sample"))??null;
+  mcp=(await window.claude?.use?.("mcp"))??null;
+  if(mcp && db){ $("drivebar").style.display="flex"; $("drv-imp").onclick=driveImport; $("drv-exp").onclick=driveExport; }
+  for(const id of ["csv","png","svg"]) $(id).style.display = downloads ? "" : "none";
+  $("csv").onclick=saveCSV; $("png").onclick=savePNG; $("svg").onclick=saveSVG;
+  if(sam){
+    const lim=await sam.limits().catch(()=>null);
+    imgOK=!!lim?.images;
+    if(lim?.images?.mediaTypes?.length) imgTypes=lim.images.mediaTypes;
+  }
+  initVision();
+  if(!db){
+    $("save").disabled=true;
+    $("savedlist").innerHTML='<div class="msg">저장 기능을 쓸 수 없는 화면입니다. CSV로 내보내세요.</div>';
+    return;
+  }
+  listSaved();
+})();
+
+function normalize(r){
+  const b=blank();
+  const data={};
+  if(r.data && typeof r.data==="object" && !Array.isArray(r.data)) Object.assign(data,r.data);
+  else if(Array.isArray(r.rows)) r.rows.forEach((row,i)=>{ if(row&&(row.bt||row.at||row.ror)) data[i*30]={...row}; });
+  return {
+    id:r.id||b.id,
+    meta:Object.assign(b.meta,r.meta||{}),
+    step:STEPS.includes(r.step)?r.step:30,
+    data,
+    events:Object.assign({tp:null,de:null,fc:null,drop:null},r.events||{}),
+    power:Array.isArray(r.power)?r.power.slice():[],
+    elapsed:r.elapsed||0, savedAt:r.savedAt||null
+  };
+}
+function afterLoad(){
+  running=false; clearTimeout(raf); lastCue=-1;
+  $("run").textContent="시작"; $("run").classList.add("primary");
+  $("clock").textContent=fmt(st.elapsed);
+  bindMeta(); buildTable(); renderStep(); renderEvents(); renderPower(); render();
+}
+async function listSaved(){
+  if(!db) return;
+  try{
+    const snap=await db.collection("roasts").orderBy("savedAt","desc").limit(1000).get();
+    if(snap.empty){ $("savedlist").innerHTML='<div class="msg">아직 저장한 배치가 없습니다.</div>'; return; }
+    $("savedlist").innerHTML="";
+    snap.docs.forEach(d=>{
+      const r=d.data(), el=document.createElement("div"); el.className="saved";
+      const when=r.savedAt?new Date(r.savedAt).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+      el.innerHTML='<b>'+(r.meta?.name||"이름 없음")+'</b><span>'+when+'</span>';
+      const sp=document.createElement("div"); sp.className="sp";
+      const b1=document.createElement("button"); b1.textContent="열기";
+      const doOpen=()=>{
+        try{ st=normalize(r); afterLoad(); toast("불러왔습니다 · "+Object.keys(st.data).length+"개 시점"); window.scrollTo({top:0,behavior:"smooth"}); }
+        catch(err){ toast("불러오지 못했습니다 · "+(err.message||err)); }
+      };
+      b1.onclick=ev=>{
+        const empty=!Object.keys(st.data).length && !st.power.length && !Object.values(st.events).some(v=>v!=null);
+        if(empty) doOpen();
+        else arm(ev.currentTarget,"덮어쓰기",doOpen,"지금 화면의 내용을 덮어씁니다. 한 번 더 누르세요");
+      };
+      const b2=document.createElement("button"); b2.textContent="삭제";
+      b2.onclick=ev=>arm(ev.currentTarget,"한 번 더",async()=>{
+        try{ await db.doc("roasts/"+d.id).delete(); toast("삭제했습니다"); listSaved(); }
+        catch(err){ toast("삭제하지 못했습니다"); }
+      });
+      sp.append(b1,b2); el.appendChild(sp); $("savedlist").appendChild(el);
+    });
+  }catch(e){ $("savedlist").innerHTML='<div class="msg"></div>'; $("savedlist").firstChild.textContent="목록을 불러오지 못했습니다 · "+(e&&e.code==="no_url"?"위 '드라이브 연결'에 업로드 주소와 비밀 키를 넣어 주세요":(e&&e.message||"")); $("conn").open=true; }
+  connStatus();
+}
+$("save").onclick=async()=>{
+  if(!db) return;
+  st.savedAt=new Date().toISOString();
+  if(!st.meta.name) st.meta.name=new Date().toLocaleDateString("ko-KR")+" 배치";
+  try{
+    await db.doc("roasts/"+st.id).set(JSON.parse(JSON.stringify(st)));
+    $("save").textContent="저장함"; setTimeout(()=>$("save").textContent="이 배치 저장",1600);
+    bindMeta(); listSaved(); toast("저장했습니다");
+  }catch(e){ toast("저장하지 못했습니다 · "+(e.code||e.message||"")); }
+};
+$("newb").onclick=e=>arm(e.currentTarget,"한 번 더",()=>{ st=blank(); afterLoad(); toast("새 배치를 시작합니다"); });
+
+
+
+/* ---------- 드라이브 연결 칸 ---------- */
+function connStatus(){
+  const c=window.M1LOG.cfg(), st=db&&db.status?db.status():null;
+  $("conn-st").textContent = !c.url ? "· 주소를 넣어 주세요" : st&&st.offline ? "· 오프라인(이 기기에 남은 사본을 보는 중, 저장 안 됨)" : st&&st.n ? "· 연결됨 · 배치 "+st.n+"개" : "";
+}
+(function(){
+  const c=window.M1LOG.cfg(); $("conn-url").value=c.url; $("conn-key").value=c.key;
+  if(!c.url) $("conn").open=true;
+  $("conn-save").onclick=async()=>{
+    window.M1LOG.setCfg($("conn-url").value,$("conn-key").value);
+    $("savedlist").innerHTML='<div class="msg">불러오는 중…</div>';
+    try{ await db.reload(); toast("드라이브에 연결했습니다"); }catch(e){ toast(drvErr(e)); }
+    listSaved();
+  };
+})();
+
+/* ---------- 구글 드라이브 연동 (M1 폴더) ---------- */
+const GD="Google Drive";
+const drvMsg=t=>{ $("drv-msg").textContent=t||""; };
+function drvErr(e){                                      // 오류 코드별 안내
+  const c=e&&e.code;
+  if(c==="no_url") return "위 '드라이브 연결'에 업로드 주소와 비밀 키를 넣어 주세요";
+  if(["secret","old_script","network","bad_reply","offline","conflict"].includes(c)) return e.message;
+  if(c==="not_granted"||c==="consent_required"||c==="approval_required") return "드라이브 사용 권한을 허용해야 합니다 — 버튼을 다시 누르고 허용해 주세요";
+  if(c==="blocked_by_policy") return "조직 정책으로 드라이브를 쓸 수 없습니다";
+  if(c==="cancelled") return "취소했습니다";
+  if(c==="server_unavailable"||c==="rate_limited") return "드라이브가 잠시 응답하지 않습니다 — 조금 뒤 다시 눌러 주세요";
+  if(c==="tool_error") return "드라이브가 요청을 거절했습니다 · "+(e.message||"");
+  return "드라이브 작업 실패 · "+(c||"")+" "+(e&&e.message||"");
+}
+async function gd(tool,input){ const r=await mcp.callTool(GD,tool,input,{cache:false}); return r.payload; }
+async function gdList(query){                              // 페이지 넘기며 전부
+  let out=[], tok=null;
+  for(let i=0;i<20;i++){
+    const pl=await gd("search_files",Object.assign({query, excludeContentSnippets:true, pageSize:100}, tok?{pageToken:tok}:{}));
+    const fs=(pl&&pl.files)||[]; out=out.concat(fs); tok=pl&&pl.nextPageToken;
+    if(!tok||!fs.length) break;
+  }
+  return out;
+}
+async function m1Folder(){
+  const fs=await gdList("title = 'M1' and mimeType = 'application/vnd.google-apps.folder' and trashed = false");
+  if(!fs.length) throw {code:"no_m1"};
+  return fs.sort((a,b)=>(b.modifiedTime||"").localeCompare(a.modifiedTime||""))[0];
+}
+function b64utf8(b64){ const bin=atob(b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new TextDecoder("utf-8").decode(u); }
+function nameFromTitle(title){ return title.replace(/\.csv$/i,"").replace(/_M1[ _]/,"_").replace(/\s+/g," ").trim(); }
+async function allRoasts(){ const snap=await db.collection("roasts").limit(1000).get(); return snap.docs.map(d=>Object.assign({_id:d.id},d.data())); }
+async function driveImport(){
+  const btn=$("drv-imp"); if(btn.disabled) return; btn.disabled=true;
+  try{
+    drvMsg("M1 폴더를 찾는 중…");
+    const root=await m1Folder();
+    const kids=await gdList("parentId = '"+root.id+"' and trashed = false");
+    let files=kids.filter(f=>/\.csv$/i.test(f.title||""));
+    const dirs=kids.filter(f=>f.mimeType==="application/vnd.google-apps.folder");
+    for(const d of dirs){ drvMsg(d.title+" 폴더를 보는 중…"); const sub=await gdList("parentId = '"+d.id+"' and trashed = false"); files=files.concat(sub.filter(f=>/\.csv$/i.test(f.title||""))); }
+    const have=new Set((await allRoasts()).map(r=>r.meta&&r.meta.driveId).filter(Boolean));
+    const todo=files.filter(f=>!have.has(f.id));
+    if(!todo.length){ drvMsg(""); toast("새 배치가 없습니다 (드라이브 CSV "+files.length+"개 모두 들어와 있음)"); return; }
+    let n=0, bad=[];
+    for(const f of todo){
+      drvMsg("가져오는 중 "+(n+bad.length+1)+"/"+todo.length+" · "+f.title);
+      try{
+        const pl=await gd("download_file_content",{fileId:f.id});
+        const txt=b64utf8(pl.content);
+        const rec=normalize(parseCSV(txt));
+        if(!Object.keys(rec.data).length) throw new Error("빈 파일");
+        if(!rec.meta.name || /^\d{6}_M1(_\d+)?$/.test(rec.meta.name)) rec.meta.name=nameFromTitle(f.title);   // 앱의 기본 이름이면 파일 이름에서
+        rec.meta.driveId=f.id; rec.id="g"+f.id.slice(-12); rec.step=10;
+        rec.savedAt=f.modifiedTime||new Date().toISOString();
+        await db.doc("roasts/"+rec.id).set(JSON.parse(JSON.stringify(rec))); n++;
+      }catch(e){ bad.push(f.title); }
+    }
+    drvMsg(""); toast("드라이브에서 "+n+"개 가져왔습니다"+(bad.length?" · 못 읽은 파일: "+bad.join(", "):"")); listSaved();
+  }catch(e){ drvMsg(""); toast(e&&e.code==="no_m1"?"드라이브에서 M1 폴더를 찾지 못했습니다":drvErr(e)); }
+  finally{ btn.disabled=false; }
+}
+function csvOf(r){                                         // 앱 보관함용 CSV(1초 데이터 그대로)
+  const ts=Object.keys(r.data||{}).map(Number).sort((a,b)=>a-b);
+  let csv="time_s,time,BT,AT,RoR_display\n";
+  for(const t of ts){ const v=r.data[t]||{}; csv+=[t,fmt(t),v.bt??"",v.at??"",v.ror??""].join(",")+"\n"; }
+  csv+="\npower_changes,time_s,time,power\n"; for(const x of (r.power||[])) csv+=["화력",x.t,fmt(x.t),x.p].join(",")+"\n";
+  csv+="\nevent,time_s,time,BT\n";
+  for(const [k,label] of EVENTS){ const t=r.events&&r.events[k]; if(t==null) continue; const v=(r.data||{})[t]; csv+=[label,t,fmt(t),v&&v.bt!=null?v.bt:""].join(",")+"\n"; }
+  csv+="\nbatch,value\ninterval_s,1\n"+META.filter(k=>k!=="driveId").map(k=>k+","+String((r.meta||{})[k]??"").replace(/[\r\n,]/g," ")).join("\n")+"\n";
+  return csv;
+}
+/* 구매 기록 엑셀(M1 폴더의 '…구매기록….xlsx')의 생두 탭에서 생두 목록 읽기 — 못 읽으면 빈 목록 */
+function loadXLSX(){
+  if(window.XLSX) return Promise.resolve();
+  return new Promise((ok,no)=>{ const s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload=()=>ok(); s.onerror=()=>no(new Error("xlsx")); document.head.appendChild(s); });
+}
+async function sheetBeans(rootId){
+  try{
+    const fs=await gdList("parentId = '"+rootId+"' and trashed = false");
+    const x=fs.filter(f=>/구매/.test(f.title||"")&&/\.xlsx$/i.test(f.title||"")).sort((a,b)=>(b.modifiedTime||"").localeCompare(a.modifiedTime||""))[0];
+    if(!x) return [];
+    const pl=await gd("download_file_content",{fileId:x.id});
+    await loadXLSX();
+    const wb=XLSX.read(pl.content,{type:"base64"});
+    const sn=wb.SheetNames.find(n=>/생두/.test(n)&&/구매/.test(n))||wb.SheetNames.find(n=>/생두/.test(n)); if(!sn) return [];
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:"",raw:false});
+    const norm=c=>String(c).replace(/\s/g,"");
+    const hi=rows.findIndex(r=>r.some(c=>norm(c)==="생두명")); if(hi<0) return [];
+    const H=rows[hi].map(norm), col=k=>H.findIndex(h=>h===k||h.startsWith(k));
+    const ci={name:col("생두명"),origin:col("국가"),process:col("프로세싱"),alt:col("고도"),variety:col("품종"),moist:col("수분"),dens:col("밀도"),seller:col("생두사"),no:col("번호"),bought:col("구매일"),stock:col("재고"),used:col("소진율"),cupNote:col("커핑"),crop:col("Crop")};
+    return rows.slice(hi+1).map(r=>{ const o={}; for(const k in ci) if(ci[k]>=0) o[k]=String(r[ci[k]]??"").trim();
+      if(o.no!==undefined) o.no=parseInt(o.no,10)||0;                                     // 번호는 숫자(최근 것 먼저 정렬용)
+      if(o.stock!==undefined&&/^\d+(\.\d+)?$/.test(o.stock.replace(/,/g,""))) o.stock=o.stock.replace(/,/g,"")+"g";   // 재고는 'Ng'
+      return o; }).filter(o=>o.name);
+  }catch(e){ return []; }
+}
+async function driveExport(){
+  const btn=$("drv-exp"); if(btn.disabled) return; btn.disabled=true;
+  try{
+    drvMsg("배치를 모으는 중…");
+    const rs=(await allRoasts()).filter(r=>r.data&&Object.keys(r.data).length);
+    const fcBT=r=>{ const t=r.events&&r.events.fc; const v=t!=null&&r.data[t]; return v&&v.bt!=null?+v.bt:null; };
+    const out={kind:"M1 보관함", version:1, exportedAt:new Date().toISOString(), batches:rs.map(r=>({
+      id:r._id, name:(r.meta||{}).name||"", green:(r.meta||{}).green||"", origin:(r.meta||{}).origin||"", variety:(r.meta||{}).variety||"", process:(r.meta||{}).process||"",
+      alt:(r.meta||{}).alt||"", moist:(r.meta||{}).moist||"", dens:(r.meta||{}).dens||"", rating:+((r.meta||{}).rating||0)||0, fcBT:fcBT(r), fc:(r.events||{}).fc??null,
+      savedAt:r.savedAt||"", csv:csvOf(r) }))};
+    const root=await m1Folder();
+    drvMsg("구매 기록(생두 목록)을 읽는 중…");
+    out.beans=await sheetBeans(root.id);                    // 구매 기록 엑셀의 생두 목록(없거나 못 읽으면 빈 목록)
+    const d=new Date(), stamp=String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+    drvMsg("드라이브에 쓰는 중…");
+    await gd("create_file",{title:"M1_보관함_"+stamp+".json", textContent:JSON.stringify(out), contentMimeType:"application/json", disableConversionToGoogleType:true, parentId:root.id});
+    drvMsg(""); toast("드라이브 M1 폴더에 'M1_보관함_"+stamp+".json'으로 "+out.batches.length+"개 배치"+(out.beans.length?"와 생두 "+out.beans.length+"종":"")+"을 내보냈습니다");
+  }catch(e){ drvMsg(""); toast(e&&e.code==="no_m1"?"드라이브에서 M1 폴더를 찾지 못했습니다":drvErr(e)); }
+  finally{ btn.disabled=false; }
+}
+
+/* ---------- 외부 폼 파일 불러오기 ---------- */
+function parseCSV(text){
+  const lines = text.replace(/^\ufeff/,"").split(/\r?\n/);
+  const out = blank();
+  let sec = "", hdr = null;
+  for (const raw of lines){
+    const line = raw.trim();
+    if (!line){ sec=""; hdr=null; continue; }
+    const c = line.split(",");
+    if (c[0]==="time_s"){ sec="rows"; hdr=c; continue; }
+    if (c[0]==="power_changes"){ sec="pw"; continue; }
+    if (c[0]==="event"){ sec="ev"; continue; }
+    if (c[0]==="batch"){ sec="meta"; continue; }
+    if (sec==="rows" && hdr){
+      const t = parseInt(c[0],10); if (!Number.isFinite(t)) continue;
+      const g = (...names) => { for(const n of names){ const i=hdr.indexOf(n); if(i>=0) return (c[i]||"").trim(); } return ""; };
+      const row = {};
+      const bt=g("BT","BT_C"), at=g("AT","AT_C"), rd=g("RoR_display","ROR_display","ROR","RoR");
+      if (bt) row.bt=bt; if (at) row.at=at; if (rd) row.ror=rd;
+      if (Object.keys(row).length) out.data[t]=row;
+    } else if (sec==="pw"){
+      const t=parseInt(c[1],10), p=parseInt(c[3],10);
+      if (Number.isFinite(t)&&Number.isFinite(p)) out.power.push({t,p});
+    } else if (sec==="ev"){
+      const hit = EVENTS.find(e=>e[1]===c[0]) || (EVT_ALIAS[c[0]] ? [EVT_ALIAS[c[0]], c[0]] : null);
+      const t = parseInt(c[1],10);
+      if (hit && Number.isFinite(t)) out.events[hit[0]]=t;
+    } else if (sec==="meta"){
+      if (c[0]==="interval_s"){ const v=parseInt(c[1],10); if(STEPS.includes(v)) out.step=v; }
+      else if (META.includes(c[0])) out.meta[c[0]] = c.slice(1).join(",");
+    }
+  }
+  out.power.sort((a,b)=>a.t-b.t);
+  out._spacing = (()=>{ const ts=Object.keys(out.data).map(Number).sort((a,b)=>a-b); if(ts.length<3) return null;
+    const d=[]; for(let i=1;i<ts.length;i++) d.push(ts[i]-ts[i-1]); d.sort((a,b)=>a-b); return d[Math.floor(d.length/2)]; })();
+  return out;
+}
+$("imp").onchange = e => {
+  const f = e.target.files?.[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const txt = String(r.result);
+      const obj = f.name.toLowerCase().endsWith(".csv") ? parseCSV(txt) : JSON.parse(txt);
+      const next = normalize(obj);
+      if (!Object.keys(next.data).length && !next.power.length) throw new Error("empty");
+      const sp = obj._spacing ?? null;
+      if (sp!=null && sp<5) next.step = 10;                     // 1초 데이터: 표는 10초로 보여주고 계산엔 전부 사용
+      else if (sp!=null && !STEPS.includes(next.step)) next.step = STEPS.reduce((a,b)=>Math.abs(b-sp)<Math.abs(a-sp)?b:a);
+      st = next; st.id = "r"+Date.now().toString(36);
+      afterLoad();
+      toast("불러왔습니다 · "+Object.keys(st.data).length+"개 시점"+(sp!=null?" ("+sp+"초 간격)":"")+(sp!=null&&sp<5?" · 표는 10초로 표시, 그래프·계산엔 전부 사용":""));
+    }catch(err){ toast("파일을 읽지 못했습니다. 폼에서 저장한 JSON인지 확인하세요"); }
+    e.target.value="";
+  };
+  r.readAsText(f);
+};
+
+/* ---------- 화면 자동 읽기 ---------- */
+const PROMPT=`이 사진은 커피 로스터 Kaleido Sniper M1의 제어 화면이다.
+화면의 숫자를 읽어라.
+- BT: Beans 豆温 로 표시된 원두 온도. 보통 60~230 사이.
+- AT: Air 风温 으로 표시된 공기 온도. 보통 60~260 사이.
+- ROR: 화면 좌하단 ROR 라벨 옆의 노란 숫자. -80~40 사이의 작은 정수. 음수일 수 있다.
+규칙:
+- 라벨을 우선한다. 타이머(00:03:30 형식)를 ROR로 착각하지 마라.
+- 가려졌거나 흐려서 확신할 수 없는 항목은 null로 둔다. 절대 추측하지 마라.
+설명 없이 JSON 객체만 출력하라:
+{"bt": 숫자 또는 null, "at": 숫자 또는 null, "ror": 숫자 또는 null, "note": "한 줄 확인 메모"}`;
+
+let stream=null, vidURL=null, mode=null, busy=false, abortBatch=false;
+const V=()=>$("cam-v");
+const camMsg=t=>{ $("cam-msg").textContent=t||""; };
+function initVision(){
+  if(!sam||!imgOK){ $("camwrap").style.display="none"; return; }
+  $("cam-start").onclick=startCam;
+  $("vid-file").onchange=loadVideo;
+  $("cam-read").onclick=()=>readNow(Math.round(st.elapsed/st.step)*st.step);
+  $("vid-run").onclick=runBatch;
+  $("vid-stop").onclick=()=>{ abortBatch=true; };
+}
+async function startCam(){
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}});
+    const v=V(); v.srcObject=stream; v.muted=true; await v.play();
+    mode="cam"; $("stage").classList.add("on"); $("vidctl").style.display="none";
+    $("cam-read").disabled=false; $("cam-start").textContent="카메라 끄기"; $("cam-start").onclick=stopCam;
+    camMsg("로스터 화면이 사각형을 꽉 채우도록 거치하세요.");
+  }catch(e){ camMsg("카메라를 열지 못했습니다. 영상 불러오기를 쓰세요."); }
+}
+function stopCam(){
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+  V().srcObject=null; mode=null; $("stage").classList.remove("on");
+  $("cam-read").disabled=true; $("cam-start").textContent="카메라 켜기"; $("cam-start").onclick=startCam; camMsg("");
+}
+function loadVideo(e){
+  const f=e.target.files?.[0]; if(!f) return;
+  if(stream) stopCam();
+  if(vidURL) URL.revokeObjectURL(vidURL);
+  vidURL=URL.createObjectURL(f);
+  const v=V(); v.srcObject=null; v.src=vidURL; v.controls=true; v.muted=true;
+  mode="vid"; $("stage").classList.add("on"); $("vidctl").style.display="";
+  $("cam-read").disabled=false;
+  camMsg("영상을 재생해 투입 순간을 찾은 뒤, 그 시각을 아래에 적으세요.");
+}
+async function grabBlob(){
+  const v=V(), c=$("cam-c"), w=v.videoWidth, h=v.videoHeight;
+  if(!w||!h) throw {code:"no_frame"};
+  const k=Math.min(1,1400/Math.max(w,h));
+  c.width=Math.round(w*k); c.height=Math.round(h*k);
+  c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+  const type=imgTypes.includes("image/jpeg")?"image/jpeg":imgTypes[0];
+  return {blob:await new Promise(r=>c.toBlob(r,type,0.88)), thumb:c.toDataURL("image/jpeg",0.45)};
+}
+async function readNow(t){
+  if(busy||t<0||t>T_END) return;
+  busy=true; $("cam-read").disabled=true; camMsg("읽는 중…");
+  try{
+    const {blob,thumb}=await grabBlob();
+    const r=await sam.json(PROMPT,{images:blob, modelTier: $("cam-precise")?.checked ? "default" : "quick"});
+    const got=[];
+    for(const f of ["bt","at","ror"]){
+      const v=r?.[f];
+      if(typeof v==="number"&&Number.isFinite(v)){
+        setV(t,f,String(v));
+        const el=document.querySelector('input[data-t="'+t+'"][data-f="'+f+'"]');
+        if(el) el.value=String(v);
+        got.push(f.toUpperCase()+" "+v);
+      }
+    }
+    render();
+    $("cam-last").innerHTML='<div class="shot"><img src="'+thumb+'" alt=""><div>'
+      +fmt(t)+' · <b>'+(got.join(" / ")||"읽지 못함")+'</b><br>'
+      +(r?.note?String(r.note).slice(0,80):"")+'</div></div>';
+    camMsg(got.length?"표에 넣었습니다. 값이 틀렸으면 표에서 고치세요.":"숫자를 읽지 못했습니다.");
+  }catch(e){
+    const c=e?.code||"";
+    if(c==="rate_limited") camMsg("잠시 뒤 다시 시도하세요.");
+    else if(c==="not_granted"||c==="images_unavailable") camMsg("이 화면에서는 이미지 읽기를 쓸 수 없습니다.");
+    else if(c==="no_frame") camMsg("영상 프레임이 아직 준비되지 않았습니다.");
+    else camMsg("읽지 못했습니다. 다시 시도하거나 직접 입력하세요.");
+  }
+  busy=false; $("cam-read").disabled=false;
+}
+function seekTo(v,t){
+  return new Promise(res=>{
+    const h=()=>{ v.removeEventListener("seeked",h); setTimeout(res,90); };
+    v.addEventListener("seeked",h); v.currentTime=t;
+  });
+}
+async function runBatch(){
+  if(mode!=="vid"||busy) return;
+  const off=parseT($("vid-off").value)??0, v=V();
+  v.pause(); abortBatch=false;
+  $("vid-stop").style.display=""; $("vid-run").disabled=true; $("prog").classList.add("on");
+  const vs=Math.max(st.step,10); const ts=[]; for(let t=0;t<=T_END;t+=vs) if(off+t<=v.duration) ts.push(t);
+  for(let i=0;i<ts.length;i++){
+    if(abortBatch) break;
+    $("prog").firstElementChild.style.width=(i/Math.max(1,ts.length-1)*100)+"%";
+    await seekTo(v,off+ts[i]);
+    await readNow(ts[i]);
+    await new Promise(r=>setTimeout(r,200));
+  }
+  $("prog").classList.remove("on"); $("prog").firstElementChild.style.width="0";
+  $("vid-stop").style.display="none"; $("vid-run").disabled=false;
+  camMsg(abortBatch?"중지했습니다. 읽은 값은 남아 있습니다.":"영상을 다 읽었습니다. 표에서 값을 확인하세요.");
+  toast("영상 읽기 완료");
+}
+
+/* ---------- 테마 ---------- */
+$("theme").onclick=()=>{
+  const cur=document.documentElement.getAttribute("data-theme");
+  const dark=cur?cur==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
+  document.documentElement.setAttribute("data-theme",dark?"light":"dark");
+  try{ localStorage.setItem("m1theme",dark?"light":"dark"); }catch(e){}
+};
+try{ const t=localStorage.getItem("m1theme"); if(t) document.documentElement.setAttribute("data-theme",t); }catch(e){}
+
+bindMeta(); buildTable(); renderStep(); renderEvents(); renderPower(); render();
+</script>
+</body>
+</html>
